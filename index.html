@@ -1,4 +1,52 @@
-<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f7d63"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ClarIA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f7d63"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ClarIA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><script id="claria-pin">
+/* Bloqueo opcional con PIN. Todo local: el PIN no se guarda, solo una huella (PBKDF2) en este navegador. */
+(function(){
+ var K='claria.pin',KF='claria.pinf',enc=new TextEncoder();
+ var ok=!!(window.crypto&&crypto.subtle&&window.isSecureContext);
+ function rd(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+ function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+ function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
+ function huella(pin,sal,it){return crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']).then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sal,iterations:it},k,256)}).then(hex)}
+ function aBytes(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);return a}
+ function igual(a,b){if(a.length!==b.length)return false;var r=0;for(var i=0;i<a.length;i++)r|=a.charCodeAt(i)^b.charCodeAt(i);return r===0}
+ function tiene(){var o=rd(K);return !!(o&&o.h&&o.s)}
+ function verifica(pin){var o=rd(K);if(!o)return Promise.resolve(true);return huella(pin,aBytes(o.s),o.i||150000).then(function(h){return igual(h,o.h)})}
+ function pon(pin){var s=crypto.getRandomValues(new Uint8Array(16)),it=150000;return huella(pin,s,it).then(function(h){return wr(K,{s:hex(s),h:h,i:it})})}
+ function quita(){try{localStorage.removeItem(K);localStorage.removeItem(KF)}catch(e){}}
+ function borraTodo(){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('claria.')===0)ks.push(k)}ks.forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+  try{indexedDB.deleteDatabase('claria')}catch(e){}}
+ /* espera tras fallos */
+ function espera(){var f=rd(KF)||{n:0,t:0};if(f.n<5)return 0;var w=Math.min(600,30*Math.pow(2,f.n-5))*1000;return Math.max(0,f.t+w-Date.now())}
+ function fallo(){var f=rd(KF)||{n:0,t:0};f.n++;f.t=Date.now();wr(KF,f)}
+ function limpia(){try{localStorage.removeItem(KF)}catch(e){}}
+ /* pantalla de bloqueo */
+ var css=document.createElement('style');css.textContent='#cl-lock{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:linear-gradient(160deg,#256249,#3f9a7b);color:#fff;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:auto}#cl-lock .b{width:100%;max-width:340px;text-align:center}#cl-lock h1{margin:10px 0 4px;font-size:1.6rem;color:#fff;background:none;-webkit-text-fill-color:#fff}#cl-lock p{margin:0 0 16px;opacity:.95;font-size:.95rem;color:#fff!important}#cl-lock p.e{color:#ffe1e1!important}#cl-lock input{width:100%;box-sizing:border-box;text-align:center;letter-spacing:.5em;font-size:1.4rem!important;padding:12px;border-radius:14px!important;border:2px solid rgba(255,255,255,.55)!important;background:rgba(255,255,255,.95)!important;color:#12332a!important;min-height:52px}#cl-lock button.p{margin-top:12px;width:100%;padding:13px;font-size:1rem;font-weight:700;border:0;border-radius:14px;background:#fff;color:#1d5a44;cursor:pointer}#cl-lock button.l{margin-top:18px;background:none;border:0;color:#fff;text-decoration:underline;font-size:.85rem;cursor:pointer;opacity:.85}#cl-lock .e{min-height:1.3em;margin:10px 0 0;font-weight:600}#cl-lock .ic{width:64px;height:64px;border-radius:18px;background:rgba(255,255,255,.18);display:inline-flex;align-items:center;justify-content:center}';
+ (document.head||document.documentElement).appendChild(css);
+ var cierre=null,visto=0;
+ function bloquear(){
+  if(!ok||!tiene()||document.getElementById('cl-lock'))return;
+  var d=document.createElement('div');d.id='cl-lock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','ClarIA bloqueada');
+  d.innerHTML='<form class="b" autocomplete="off"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h1>ClarIA</h1><p>Escribe tu PIN para entrar.</p><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN" id="cl-pin"><button class="p" type="submit">Entrar</button><p class="e" role="status" id="cl-err"></p><button class="l" type="button" id="cl-olv">He olvidado el PIN</button></form>';
+  document.body.appendChild(d);document.documentElement.style.overflow='hidden';
+  var f=d.querySelector('form'),i=d.querySelector('#cl-pin'),er=d.querySelector('#cl-err'),ol=d.querySelector('#cl-olv'),ocupado=false,sure=false;
+  try{i.focus()}catch(e){}
+  function abre(){d.remove();document.documentElement.style.overflow=''}
+  f.addEventListener('submit',function(ev){ev.preventDefault();if(ocupado)return;
+   var w=espera();if(w>0){er.textContent='Demasiados intentos. Espera '+Math.ceil(w/1000)+' s.';return}
+   var v=i.value.replace(/\D/g,'');if(v.length<4){er.textContent='El PIN tiene entre 4 y 6 cifras.';return}
+   ocupado=true;er.textContent='';
+   verifica(v).then(function(r){ocupado=false;if(r){limpia();abre()}else{fallo();i.value='';var w2=espera();er.textContent=w2>0?'PIN incorrecto. Espera '+Math.ceil(w2/1000)+' s.':'PIN incorrecto.'}}).catch(function(){ocupado=false;er.textContent='No se pudo comprobar el PIN.'})});
+  ol.addEventListener('click',function(){
+   if(!sure){sure=true;ol.textContent='Se borrarán TODOS los datos de ClarIA en este dispositivo. Pulsa otra vez para confirmar';setTimeout(function(){sure=false;ol.textContent='He olvidado el PIN'},8000);return}
+   borraTodo();quita();location.reload()});
+ }
+ window.claLock={ok:ok,tiene:tiene,verifica:verifica,pon:pon,quita:quita,bloquear:bloquear};
+ if(ok&&tiene()){if(document.body)bloquear();else document.addEventListener('DOMContentLoaded',bloquear)}
+ /* volver a bloquear tras 1 minuto fuera de la app */
+ document.addEventListener('visibilitychange',function(){if(document.hidden){visto=Date.now()}else if(visto&&Date.now()-visto>60000&&tiene()){bloquear()}});
+})();
+</script>
+
 
 
 <title>ClarIA · Tu nómina, clara</title>
@@ -833,7 +881,7 @@ td,th{border-bottom:1px solid var(--hair)!important}tr:last-child td{border-bott
  let ultimo='';
  $('bk_exp').addEventListener('click',async()=>{try{
   const d={app:'ClarIA',version:1,fecha:new Date().toISOString(),ls:{},nominas:[]};
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('claria.')===0&&k!=='claria.tema'&&k!=='claria.cal.copia')d.ls[k]=localStorage.getItem(k)}
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('claria.')===0&&k!=='claria.tema'&&k!=='claria.cal.copia'&&k.indexOf('claria.pin')!==0)d.ls[k]=localStorage.getItem(k)}
   const db=await abre();if(db){const rs=await todos(db);for(const x of rs){const y=Object.assign({},x);delete y.blob;if(x.blob&&$('bk_pdf').checked){y.blob64=await b64(x.blob);y.tipo=x.blob.type}d.nominas.push(y)}db.close()}
   ultimo=JSON.stringify(d);$('bk_txt').value=ultimo;$('bk_out').hidden=false;
   msg('Copia creada: '+Object.keys(d.ls).length+' bloques de datos y '+d.nominas.length+' nóminas. Cópiala y guárdala (por ejemplo, envíatela a ti mismo).')}catch(e){msg('No se pudo crear la copia.')}});
@@ -846,12 +894,87 @@ td,th{border-bottom:1px solid var(--hair)!important}tr:last-child td{border-bott
   if(!d||d.app!=='ClarIA'||typeof d.ls!=='object'){msg('El texto no es una copia válida de ClarIA.');return}
   if(!pend){pend=true;$('bk_imp').textContent='Pulsa otra vez para sustituir mis datos';setTimeout(()=>{pend=false;$('bk_imp').textContent='Recuperar datos'},6000);return}
   pend=false;$('bk_imp').textContent='Recuperar datos';
-  for(const k of Object.keys(d.ls)){if(k.indexOf('claria.')===0)LS(k,d.ls[k])}
+  for(const k of Object.keys(d.ls)){if(k.indexOf('claria.')===0&&k.indexOf('claria.pin')!==0)LS(k,d.ls[k])}
   if(Array.isArray(d.nominas)&&d.nominas.length){const db=await abre();if(db&&db.objectStoreNames.contains('nom')){const lista=[];for(const n of d.nominas){const y=Object.assign({},n);if(y.blob64){try{y.blob=await deB64(y.blob64)}catch(_){}}delete y.blob64;delete y.tipo;lista.push(y)}
     const tx=db.transaction('nom','readwrite'),st=tx.objectStore('nom');lista.forEach(y=>st.put(y));
     await new Promise(r=>{tx.oncomplete=r;tx.onerror=r;tx.onabort=r});db.close()}}
   msg('Datos recuperados. Se recarga la página…');setTimeout(()=>location.reload(),900)}catch(e){msg('No se pudo recuperar la copia.')}});
 }catch(_){}})();
+</script>
+<script id="claria-pin-ui">
+(function(){try{
+ var L=window.claLock,det=document.querySelector('#cpseg details');if(!L||!det)return;
+ var sm=det.querySelector('summary');if(sm)sm.textContent='Copia de seguridad, apariencia y PIN';
+ var s=document.createElement('div');s.id='clpinui';
+ var h4=det.querySelector('h4');det.insertBefore(s,h4);
+ var m='';
+ function msg(t){m=t;var e=document.getElementById('clpin_m');if(e)e.textContent=t}
+ function pinOk(v){return /^\d{4,6}$/.test(v)}
+ function pinta(){
+  if(!L.ok){s.innerHTML='<h4>Bloqueo con PIN</h4><p class="n">Este navegador o esta forma de abrir la app no permite activar el PIN. Ábrela desde la dirección web de ClarIA (https).</p>';return}
+  var on=L.tiene();
+  s.innerHTML='<h4>Bloqueo con PIN (opcional)</h4>'
+  +'<p class="n">Pide un PIN de 4 a 6 cifras al abrir ClarIA y cuando vuelves a ella tras más de un minuto fuera. Sirve para que otra persona que coja tu móvil desbloqueado no vea tus datos. No es una protección fuerte frente a alguien con conocimientos técnicos. El PIN no se envía a ningún sitio.</p>'
+  +(on?'<p class="n"><b>PIN activado.</b></p>'
+   +'<button type="button" id="clpin_lk">Bloquear ahora</button>'
+   +'<label class="n" for="clpin_a">PIN actual</label><input id="clpin_a" type="password" inputmode="numeric" maxlength="6" autocomplete="off">'
+   +'<label class="n" for="clpin_n">PIN nuevo (solo para cambiarlo)</label><input id="clpin_n" type="password" inputmode="numeric" maxlength="6" autocomplete="off">'
+   +'<button type="button" id="clpin_ch">Cambiar PIN</button><button type="button" id="clpin_q">Quitar PIN</button>'
+   :'<label class="n" for="clpin_n">PIN nuevo (4 a 6 cifras)</label><input id="clpin_n" type="password" inputmode="numeric" maxlength="6" autocomplete="off">'
+   +'<label class="n" for="clpin_r">Repite el PIN</label><input id="clpin_r" type="password" inputmode="numeric" maxlength="6" autocomplete="off">'
+   +'<button type="button" id="clpin_on">Activar PIN</button>'
+   +'<p class="n">Si olvidas el PIN, la única salida es borrar todos los datos de ClarIA en este dispositivo. Haz antes una copia de seguridad.</p>')
+  +'<p class="n" id="clpin_m" role="status"></p>';
+  var $=function(i){return document.getElementById(i)};
+  if(m)$('clpin_m').textContent=m;
+  if(on){
+   $('clpin_lk').onclick=function(){L.bloquear()};
+   $('clpin_ch').onclick=function(){var a=$('clpin_a').value,n=$('clpin_n').value;
+    if(!pinOk(n)){msg('El PIN nuevo debe tener entre 4 y 6 cifras.');return}
+    L.verifica(a).then(function(r){if(!r){msg('El PIN actual no es correcto.');return}return L.pon(n).then(function(g){msg(g?'PIN cambiado.':'No se pudo guardar.');pinta()})})};
+   var q=false;
+   $('clpin_q').onclick=function(){var a=$('clpin_a').value;
+    L.verifica(a).then(function(r){if(!r){msg('Escribe tu PIN actual para quitarlo.');return}
+     if(!q){q=true;$('clpin_q').textContent='Pulsa otra vez para quitar el PIN';setTimeout(function(){q=false;var b=$('clpin_q');if(b)b.textContent='Quitar PIN'},6000);return}
+     L.quita();msg('PIN quitado.');pinta()})}
+  }else{
+   $('clpin_on').onclick=function(){var n=$('clpin_n').value,r=$('clpin_r').value;
+    if(!pinOk(n)){msg('El PIN debe tener entre 4 y 6 cifras, solo números.');return}
+    if(n!==r){msg('Los dos PIN no coinciden.');return}
+    L.pon(n).then(function(g){msg(g?'PIN activado. Se pedirá la próxima vez que abras ClarIA.':'No se pudo guardar el PIN en este navegador.');pinta()})}
+  }
+ }
+ pinta();
+}catch(e){}})();
+</script>
+<script id="claria-inst">
+/* Invitación a instalar la app (Android: botón; iPhone/iPad: instrucciones) */
+(function(){try{
+ var KN='claria.instno',LS=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+ if(location.protocol==='file:'||!('serviceWorker' in navigator))return;
+ var st=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;if(st)return;
+ var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
+ var ref=document.querySelector('#inicio .rapido')||document.getElementById('empieza');if(!ref||!ref.parentNode)return;
+ var d=document.createElement('div');d.id='clinst';d.hidden=true;ref.parentNode.insertBefore(d,ref);
+ var css=document.createElement('style');css.textContent='#clinst{margin:0 0 14px;padding:14px 16px;border:1.5px solid var(--g,#2f7d63);border-radius:18px;background:var(--card,#fff);color:var(--tx,#111);position:relative}#clinst h3{margin:0 0 4px;font-size:1.05rem;color:var(--g,#2f7d63)}#clinst p{margin:4px 0;font-size:.92rem;line-height:1.45}#clinst ol{margin:6px 0 2px;padding-left:20px;font-size:.92rem;line-height:1.55}#clinst .x{position:absolute;top:6px;right:8px;border:0;background:none;color:inherit;font-size:1.3rem;line-height:1;padding:6px 8px;cursor:pointer;opacity:.6;width:auto;min-height:0}#clinst .go{margin-top:8px;padding:11px 18px;border:0;border-radius:12px;background:var(--g,#2f7d63);color:#fff;font-weight:700;font-size:.95rem;cursor:pointer}';
+ document.head.appendChild(css);
+ var ev=null;
+ function pinta(){
+  if(LS(KN)==='1'){d.hidden=true;return}
+  var h='<button type="button" class="x" aria-label="Cerrar" id="clinst_x">×</button><h3>Instala ClarIA en tu móvil</h3>';
+  if(ev){h+='<p>Ábrela como una app, con su icono, a pantalla completa y sin barra del navegador.</p><button type="button" class="go" id="clinst_go">Instalar ClarIA</button>'}
+  else if(ios){h+='<p>En iPhone o iPad se hace desde el navegador:</p><ol><li>Pulsa el botón <b>Compartir</b> (el cuadrado con una flecha hacia arriba).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Pulsa <b>Añadir</b>.</li></ol><p style="opacity:.75">Si no ves esa opción, abre este enlace en Safari.</p>'}
+  else if(and){h+='<p>En Android:</p><ol><li>Abre el <b>menú del navegador</b> (los tres puntos).</li><li>Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</li><li>Confirma.</li></ol>'}
+  else{d.hidden=true;return}
+  d.innerHTML=h;d.hidden=false;
+  document.getElementById('clinst_x').onclick=function(){LS(KN,'1');d.hidden=true};
+  var g=document.getElementById('clinst_go');
+  if(g)g.onclick=function(){try{var e=ev;ev=null;e.prompt();(e.userChoice||Promise.resolve()).then(function(){pinta()},function(){pinta()})}catch(x){pinta()}};
+ }
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;pinta()});
+ window.addEventListener('appinstalled',function(){ev=null;d.hidden=true;LS(KN,'1')});
+ pinta();
+}catch(e){}})();
 </script>
 <script>
 /* Deslizar el calendario: izquierda = mes siguiente, derecha = mes anterior */
